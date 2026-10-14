@@ -275,14 +275,6 @@ constructor(
                     },
                 )
             }
-            if (customizationOptionsData.isFontCustomizationAvailable) {
-                put(
-                    FONT,
-                    inflateFloatingSheet(FONT, bottomSheetContainer, layoutInflater).also {
-                        bottomSheetContainer.addView(it)
-                    },
-                )
-            }
         }
     }
 
@@ -306,7 +298,6 @@ constructor(
             COLORS -> R.layout.floating_sheet_colors
             APP_ICONS -> R.layout.floating_sheet_app_icon
             GRID -> R.layout.floating_sheet_grid
-            FONT -> R.layout.floating_sheet_font
             else ->
                 throw IllegalStateException(
                     "Customization option $option does not have a bottom sheet view"

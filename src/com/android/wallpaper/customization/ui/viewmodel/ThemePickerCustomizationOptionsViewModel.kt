@@ -31,7 +31,6 @@ import com.android.wallpaper.config.BaseFlags
 import com.android.wallpaper.customization.ui.util.ThemePickerCustomizationOptionUtil
 import com.android.wallpaper.customization.ui.util.ThemePickerCustomizationOptionUtil.ThemePickerHomeCustomizationOption.APP_ICONS
 import com.android.wallpaper.customization.ui.util.ThemePickerCustomizationOptionUtil.ThemePickerHomeCustomizationOption.COLORS
-import com.android.wallpaper.customization.ui.util.ThemePickerCustomizationOptionUtil.ThemePickerHomeCustomizationOption.FONT
 import com.android.wallpaper.customization.ui.util.ThemePickerCustomizationOptionUtil.ThemePickerHomeCustomizationOption.GRID
 import com.android.wallpaper.customization.ui.util.ThemePickerCustomizationOptionUtil.ThemePickerLockCustomizationOption.CLOCK
 import com.android.wallpaper.customization.ui.util.ThemePickerCustomizationOptionUtil.ThemePickerLockCustomizationOption.SHORTCUTS
@@ -201,7 +200,6 @@ constructor(
 
         keyguardQuickAffordancePickerViewModel2.resetPreview()
         gridPickerViewModel.resetPreview()
-        fontPickerViewModel.resetPreview()
         if (BaseFlags.get(appContext).isExtendibleThemeManager()) {
             appIconPickerViewModel.resetPreview2()
         } else {
@@ -273,14 +271,8 @@ constructor(
             }
         }
 
-    val onCustomizeFontClicked: Flow<(() -> Unit)?> =
-        selectedOption.map {
-            if (it == null) {
-                { defaultCustomizationOptionsViewModel.selectOption(FONT) }
-            } else {
-                null
-            }
-        }
+    /** Fonts open their own preview screen, only while no floating sheet is showing. */
+    val isFontEntryEnabled: Flow<Boolean> = selectedOption.map { it == null }
 
     val onCustomizeShapeGridClicked: Flow<(() -> Unit)?> =
         selectedOption.map {
@@ -299,7 +291,6 @@ constructor(
                     CLOCK -> clockPickerViewModel.onApply
                     SHORTCUTS -> keyguardQuickAffordancePickerViewModel2.onApply
                     GRID -> gridPickerViewModel.onApply
-                    FONT -> fontPickerViewModel.onApply
                     APP_ICONS ->
                         if (BaseFlags.get(appContext).isExtendibleThemeManager()) {
                             appIconPickerViewModel.iconStyleAndShapeOnApply

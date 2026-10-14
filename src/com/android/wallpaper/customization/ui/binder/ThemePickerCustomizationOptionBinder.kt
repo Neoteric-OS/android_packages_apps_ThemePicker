@@ -47,7 +47,7 @@ import com.android.customization.picker.color.ui.binder.ColorsFloatingSheetBinde
 import com.android.customization.picker.color.ui.compose.ColorFloatingSheet
 import com.android.customization.picker.color.ui.view.ColorOptionIconView
 import com.android.customization.picker.color.ui.viewmodel.ColorOptionIconViewModel
-import com.android.customization.picker.font.ui.binder.FontFloatingSheetBinder
+import com.android.customization.picker.font.ui.FontPickerActivity
 import com.android.customization.picker.grid.ui.binder.GridFloatingSheetBinder
 import com.android.customization.picker.icon.ui.binder.AppIconFloatingSheetBinder
 import com.android.customization.picker.icon.ui.binder.ShapeIconViewBinder
@@ -473,8 +473,14 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
 
                 if (customizationOptionsData.isFontCustomizationAvailable) {
                     launch {
-                        optionsViewModel.onCustomizeFontClicked.collect {
-                            optionFont?.setOnClickListener { _ -> it?.invoke() }
+                        optionsViewModel.isFontEntryEnabled.collect { enabled ->
+                            optionFont?.setOnClickListener { v ->
+                                if (enabled) {
+                                    v.context.startActivity(
+                                        Intent(v.context, FontPickerActivity::class.java)
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -771,16 +777,6 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
                     Dispatchers.IO,
                 )
             }
-
-        customizationOptionFloatingSheetViewMap?.get(ThemePickerHomeCustomizationOption.FONT)?.let {
-            FontFloatingSheetBinder.bind(
-                it,
-                optionsViewModel,
-                colorUpdateViewModel,
-                lifecycleOwner,
-                Dispatchers.IO,
-            )
-        }
 
         customizationOptionFloatingSheetViewMap?.get(ThemePickerHomeCustomizationOption.GRID)?.let {
             GridFloatingSheetBinder.bind(

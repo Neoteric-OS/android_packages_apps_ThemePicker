@@ -97,6 +97,12 @@
             android:exported="false"/>
 
         <activity
+            android:name="com.android.customization.picker.font.ui.FontPickerActivity"
+            android:label="@string/preview_name_font"
+            android:theme="@style/CustomizationTheme.NoActionBar"
+            android:exported="false"/>
+
+        <activity
             tools:node="replace"
             android:name="com.android.wallpaper.picker.TrampolinePickerActivity"
             android:label="@string/app_name"

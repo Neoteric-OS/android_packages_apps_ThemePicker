@@ -91,12 +91,21 @@ android_library {
         "src/**/*.kt",
     ],
 
+    optimize: {
+        proguard_flags_files: [":ThemePicker_proguard_flags"],
+    },
+
     resource_dirs: [
         "res",
         "res_override",
     ],
 
     manifest: "AndroidManifest-empty.xml",
+}
+
+filegroup {
+    name: "ThemePicker_proguard_flags",
+    srcs: ["proguard.flags"],
 }
 
 java_defaults {
@@ -110,9 +119,6 @@ java_defaults {
 
     use_embedded_native_libs: true,
 
-    optimize: {
-        enabled: false,
-    },
     kotlincflags: ["-Xjvm-default=all"],
     certificate: "",
 
@@ -155,4 +161,9 @@ android_app {
     required: [
         "ThemesStub"
     ],
+    optimize: {
+        enabled: true,
+        optimize: true,
+        shrink_resources: true,
+    },
 }

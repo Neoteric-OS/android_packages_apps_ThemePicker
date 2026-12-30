@@ -100,6 +100,7 @@
             android:name="com.android.customization.picker.font.ui.FontPickerActivity"
             android:label="@string/preview_name_font"
             android:theme="@style/CustomizationTheme.NoActionBar"
+            android:configChanges="assetsPaths"
             android:exported="false"/>
 
         <activity

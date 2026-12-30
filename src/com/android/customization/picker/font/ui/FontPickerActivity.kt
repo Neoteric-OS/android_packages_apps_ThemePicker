@@ -5,6 +5,8 @@
 
 package com.android.customization.picker.font.ui
 
+import android.content.Context
+import android.graphics.Typeface
 import android.os.Bundle
 import android.text.format.DateFormat
 import androidx.activity.ComponentActivity
@@ -13,7 +15,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,8 +46,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,10 +60,17 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.AndroidFont
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontLoadingStrategy
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.android.compose.theme.PlatformTheme
 import com.android.customization.picker.font.data.repository.FontOptionModel
 import com.android.customization.picker.font.data.repository.FontRepository
 import com.android.themepicker.R
@@ -84,13 +91,7 @@ class FontPickerActivity : Hilt_FontPickerActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val context = LocalContext.current
-            val colorScheme =
-                if (isSystemInDarkTheme()) dynamicDarkColorScheme(context)
-                else dynamicLightColorScheme(context)
-            MaterialTheme(colorScheme = colorScheme) {
-                FontPickerScreen(repository = repository, onDone = ::finish)
-            }
+            PlatformTheme { FontPickerScreen(repository = repository, onDone = ::finish) }
         }
     }
 }
@@ -123,10 +124,7 @@ private fun FontPickerScreen(repository: FontRepository, onDone: () -> Unit) {
                     Button(
                         onClick = {
                             val key = previewing?.key ?: return@Button
-                            scope.launch {
-                                repository.applyFont(key)
-                                onDone()
-                            }
+                            scope.launch { repository.applyFont(key) }
                         },
                         enabled = previewing != null && previewing.key != applied?.key,
                         modifier = Modifier.padding(end = 12.dp),
@@ -162,11 +160,11 @@ private fun FontPickerScreen(repository: FontRepository, onDone: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun FontSpecimen(option: FontOptionModel) {
     val context = LocalContext.current
-    val headline = remember(option) { FontFamily(option.headlineFont) }
-    val body = remember(option) { FontFamily(option.bodyFont) }
+    val fonts = remember(option) { SpecimenFonts.from(option) }
     val now = remember { Date() }
     val time =
         remember(now) {
@@ -183,6 +181,7 @@ private fun FontSpecimen(option: FontOptionModel) {
         }
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
+    val headlineFeatures = option.headlineFontFeatureSettings
 
     Column(
         Modifier.fillMaxSize()
@@ -194,26 +193,34 @@ private fun FontSpecimen(option: FontOptionModel) {
         Spacer(Modifier.height(16.dp))
         Text(
             time,
-            style = type.displayLarge.copy(fontFamily = headline),
+            style =
+                type.displayLargeEmphasized.copy(
+                    fontFamily = fonts.displayLargeEmphasized,
+                    fontFeatureSettings = headlineFeatures,
+                ),
             color = colors.onSurface,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
         Text(
             date,
-            style = type.titleMedium.copy(fontFamily = body),
+            style = type.titleMedium.copy(fontFamily = fonts.titleMedium),
             color = colors.onSurfaceVariant,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
         Spacer(Modifier.height(32.dp))
         Text(
             stringResource(R.string.font_preview_headline),
-            style = type.headlineMedium.copy(fontFamily = headline),
+            style =
+                type.headlineMedium.copy(
+                    fontFamily = fonts.headlineMedium,
+                    fontFeatureSettings = headlineFeatures,
+                ),
             color = colors.onSurface,
         )
         Spacer(Modifier.height(8.dp))
         Text(
             stringResource(R.string.font_preview_body),
-            style = type.bodyLarge.copy(fontFamily = body),
+            style = type.bodyLarge.copy(fontFamily = fonts.bodyLarge),
             color = colors.onSurfaceVariant,
         )
         Spacer(Modifier.height(24.dp))
@@ -231,7 +238,11 @@ private fun FontSpecimen(option: FontOptionModel) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             stringResource(R.string.font_preview_notification_title).take(1),
-                            style = type.titleMedium.copy(fontFamily = headline),
+                            style =
+                                type.titleMediumEmphasized.copy(
+                                    fontFamily = fonts.titleMediumEmphasized,
+                                    fontFeatureSettings = headlineFeatures,
+                                ),
                             color = colors.onPrimaryContainer,
                         )
                     }
@@ -240,17 +251,21 @@ private fun FontSpecimen(option: FontOptionModel) {
                 Column {
                     Text(
                         stringResource(R.string.font_preview_notification_app),
-                        style = type.labelMedium.copy(fontFamily = body),
+                        style = type.labelMedium.copy(fontFamily = fonts.labelMedium),
                         color = colors.onSurfaceVariant,
                     )
                     Text(
                         stringResource(R.string.font_preview_notification_title),
-                        style = type.titleMedium.copy(fontFamily = headline),
+                        style =
+                            type.titleMediumEmphasized.copy(
+                                fontFamily = fonts.titleMediumEmphasized,
+                                fontFeatureSettings = headlineFeatures,
+                            ),
                         color = colors.onSurface,
                     )
                     Text(
                         stringResource(R.string.font_preview_notification_text),
-                        style = type.bodyMedium.copy(fontFamily = body),
+                        style = type.bodyMedium.copy(fontFamily = fonts.bodyMedium),
                         color = colors.onSurfaceVariant,
                     )
                 }
@@ -268,6 +283,12 @@ private fun FontTile(option: FontOptionModel, selected: Boolean, onClick: () -> 
             if (selected) colors.primaryContainer else colors.surfaceContainerHigh,
             label = "fontTileContainer",
         )
+    val thumbnailFont =
+        remember(option) {
+            option.variableRoleFonts[FontRepository.ROLE_HEADLINE_MEDIUM]?.let {
+                typefaceFontFamily(it, minWeight = 400)
+            } ?: typefaceFontFamily(option.headlineFont)
+        }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier =
@@ -285,7 +306,8 @@ private fun FontTile(option: FontOptionModel, selected: Boolean, onClick: () -> 
                     stringResource(R.string.font_component_option_thumbnail),
                     style =
                         MaterialTheme.typography.headlineMedium.copy(
-                            fontFamily = remember(option) { FontFamily(option.headlineFont) }
+                            fontFamily = thumbnailFont,
+                            fontFeatureSettings = option.headlineFontFeatureSettings,
                         ),
                     color = if (selected) colors.onPrimaryContainer else colors.onSurface,
                     modifier = Modifier.clearAndSetSemantics {},
@@ -300,5 +322,84 @@ private fun FontTile(option: FontOptionModel, selected: Boolean, onClick: () -> 
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+private data class SpecimenFonts(
+    val displayLargeEmphasized: FontFamily,
+    val headlineMedium: FontFamily,
+    val titleMedium: FontFamily,
+    val titleMediumEmphasized: FontFamily,
+    val bodyLarge: FontFamily,
+    val bodyMedium: FontFamily,
+    val labelMedium: FontFamily,
+) {
+    companion object {
+        fun from(option: FontOptionModel): SpecimenFonts {
+            val headline = typefaceFontFamily(option.headlineFont)
+            val body = typefaceFontFamily(option.bodyFont)
+            fun role(name: String, fallback: FontFamily, minWeight: Int): FontFamily =
+                option.variableRoleFonts[name]?.let { typefaceFontFamily(it, minWeight) }
+                    ?: fallback
+            return SpecimenFonts(
+                displayLargeEmphasized =
+                    role(FontRepository.ROLE_DISPLAY_LARGE_EMPHASIZED, headline, 500),
+                headlineMedium = role(FontRepository.ROLE_HEADLINE_MEDIUM, headline, 400),
+                titleMedium = role(FontRepository.ROLE_TITLE_MEDIUM, body, 500),
+                titleMediumEmphasized =
+                    role(FontRepository.ROLE_TITLE_MEDIUM_EMPHASIZED, headline, 600),
+                bodyLarge = role(FontRepository.ROLE_BODY_LARGE, body, 400),
+                bodyMedium = role(FontRepository.ROLE_BODY_MEDIUM, body, 400),
+                labelMedium = role(FontRepository.ROLE_LABEL_MEDIUM, body, 500),
+            )
+        }
+    }
+}
+
+/**
+ * Exposes a resolved system [Typeface] as a weighted [FontFamily] so Compose resolves requested
+ * weights, italics, variable font instances, and Bold Text accessibility settings instead of
+ * flattening every style to [Typeface.NORMAL].
+ */
+@OptIn(ExperimentalTextApi::class)
+private fun typefaceFontFamily(typeface: Typeface, minWeight: Int = 100): FontFamily {
+    val baseWeight = typeface.weight.takeIf { it in 1..1000 } ?: 400
+    val effectiveMin = maxOf(minWeight, if (baseWeight > 400) baseWeight else 100)
+    val weights = buildList {
+        if (effectiveMin % 100 != 0) add(effectiveMin)
+        val firstStep = ((effectiveMin + 99) / 100) * 100
+        for (weight in firstStep..1000 step 100) {
+            add(weight)
+        }
+    }
+    val fonts =
+        weights.flatMap { weight ->
+            val fontWeight = FontWeight(weight)
+            listOf(
+                PreviewFont(typeface, fontWeight, FontStyle.Normal),
+                PreviewFont(typeface, fontWeight, FontStyle.Italic),
+            )
+        }
+    return FontFamily(fonts)
+}
+
+@OptIn(ExperimentalTextApi::class)
+private data class PreviewFont(
+    val typeface: Typeface,
+    override val weight: FontWeight,
+    override val style: FontStyle,
+) : AndroidFont(FontLoadingStrategy.Blocking, Loader, FontVariation.Settings()) {
+    private object Loader : TypefaceLoader {
+        override fun loadBlocking(context: Context, font: AndroidFont): Typeface {
+            val previewFont = font as PreviewFont
+            return Typeface.create(
+                previewFont.typeface,
+                previewFont.weight.weight,
+                previewFont.style == FontStyle.Italic,
+            )
+        }
+
+        override suspend fun awaitLoad(context: Context, font: AndroidFont): Typeface =
+            error("System fonts are loaded synchronously")
     }
 }
